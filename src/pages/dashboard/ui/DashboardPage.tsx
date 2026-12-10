@@ -1,7 +1,3 @@
-import PeopleIcon from '@mui/icons-material/People'
-import PetsIcon from '@mui/icons-material/Pets'
-import PersonAddIcon from '@mui/icons-material/PersonAdd'
-import FiberNewIcon from '@mui/icons-material/FiberNew'
 import VaccinesIcon from '@mui/icons-material/Vaccines'
 import {
   Box,
@@ -21,37 +17,21 @@ import { listPets, type Pet, type Species, SPECIES_LABEL } from '@/entities/pet'
 import { DUE_SOON_DAYS, DueChip, type HealthRecord, listRecords, pendingVaccinations } from '@/entities/record'
 import { PageHeader } from '@/shared/ui'
 
-/** 통계 카드. featured는 대표 지표로, 파란 배경에 흰 글씨로 강조합니다. */
-function StatCard({ label, value, icon, featured }: { label: string; value: ReactNode; icon: ReactNode; featured?: boolean }) {
+/** 통계 카드: 지표 이름을 위에 크게, 숫자를 아래에. featured는 대표 지표로 파란 배경에 흰 글씨입니다. */
+function StatCard({ label, value, featured }: { label: string; value: ReactNode; featured?: boolean }) {
   return (
     <Paper
       sx={{
-        p: 3,
+        px: 3,
+        py: 2.5,
         display: 'flex',
         flexDirection: 'column',
-        gap: 2.5,
+        gap: 1,
         ...(featured && { bgcolor: 'primary.main', color: '#fff', boxShadow: '0 12px 28px rgba(31, 79, 168, 0.28)' }),
       }}
     >
-      <Box
-        sx={{
-          width: 44,
-          height: 44,
-          borderRadius: '12px',
-          display: 'grid',
-          placeItems: 'center',
-          bgcolor: featured ? '#fff' : 'primary.light',
-          color: 'primary.main',
-        }}
-      >
-        {icon}
-      </Box>
-      <Box>
-        <Typography variant="h5">{value}</Typography>
-        <Typography variant="body2" sx={{ mt: 0.5, color: featured ? 'rgba(255,255,255,0.75)' : 'text.secondary' }}>
-          {label}
-        </Typography>
-      </Box>
+      <Typography sx={{ fontSize: 20, fontWeight: 700 }}>{label}</Typography>
+      <Typography variant="h5">{value}</Typography>
     </Paper>
   )
 }
@@ -89,10 +69,10 @@ export function DashboardPage() {
     <>
       <PageHeader title="대시보드" subtitle="반려동물과 회원 현황을 한눈에 확인하세요." />
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' }, mb: 4 }}>
-        <StatCard featured label="전체 반려동물" value={stats ? stats.petCount : <Skeleton width={40} />} icon={<PetsIcon />} />
-        <StatCard label="전체 회원" value={stats ? stats.ownerCount : <Skeleton width={40} />} icon={<PeopleIcon />} />
-        <StatCard label="활성 회원" value={stats ? stats.activeOwners : <Skeleton width={40} />} icon={<PersonAddIcon />} />
-        <StatCard label="이번 달 신규 등록" value={stats ? stats.newThisMonth : <Skeleton width={40} />} icon={<FiberNewIcon />} />
+        <StatCard featured label="전체 반려동물" value={stats ? stats.petCount : <Skeleton width={40} />} />
+        <StatCard label="전체 회원" value={stats ? stats.ownerCount : <Skeleton width={40} />} />
+        <StatCard label="활성 회원" value={stats ? stats.activeOwners : <Skeleton width={40} />} />
+        <StatCard label="이번 달 신규 등록" value={stats ? stats.newThisMonth : <Skeleton width={40} />} />
       </Box>
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
