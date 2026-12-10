@@ -3,9 +3,10 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import { Alert, Button, Chip, MenuItem, Paper, Snackbar, TextField } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useMatch, useNavigate } from 'react-router'
 import { listOwners, type Owner } from '@/entities/owner'
 import { ageFrom, deletePets, GENDER_LABEL, listPets, type Pet, type Species, SPECIES_LABEL } from '@/entities/pet'
+import { PetCreateDialog } from '@/features/pet-edit'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
 import { useSelection } from '@/shared/lib'
 
@@ -18,6 +19,8 @@ export function PetListPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toast, setToast] = useState('')
   const selection = useSelection()
+  // 주소가 /pets/new이면 등록 팝업을 엽니다. 뒤로가기로도 닫히고, 주소를 공유하면 팝업이 열린 채로 보입니다.
+  const createOpen = !!useMatch('/pets/new')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -106,6 +109,14 @@ export function PetListPage() {
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </Paper>
+      <PetCreateDialog
+        open={createOpen}
+        onClose={() => navigate('/pets')}
+        onSaved={(pet) => {
+          setToast(`'${pet.name}'을(를) 등록했습니다.`)
+          load()
+        }}
+      />
       <ConfirmDialog
         open={confirmOpen}
         title="반려동물 삭제"
