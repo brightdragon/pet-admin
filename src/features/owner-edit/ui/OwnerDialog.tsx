@@ -13,9 +13,9 @@ import {
   ListItemText,
   Typography,
 } from '@mui/material'
-import { useEffect, useId, useState, type FormEvent } from 'react'
-import { createOwner, deleteOwners, getOwner, type OwnerInput, updateOwner } from '@/entities/owner'
-import { listPets, type Pet, SPECIES_LABEL } from '@/entities/pet'
+import { useId, useState, type FormEvent } from 'react'
+import { type OwnerInput, useCreateOwner, useDeleteOwners, useOwner, useUpdateOwner } from '@/entities/owner'
+import { SPECIES_LABEL, usePets } from '@/entities/pet'
 import { ConfirmDialog } from '@/shared/ui'
 import { EMPTY_OWNER } from '../model/emptyOwner'
 import { OwnerFields } from './OwnerFields'
@@ -25,7 +25,7 @@ interface Props {
   /** 없으면 등록, 있으면 해당 회원 수정 */
   ownerId?: string
   onClose: () => void
-  onSaved: (owner: OwnerInput, mode: 'create' | 'update') => void
+  onSaved?: (owner: OwnerInput, mode: 'create' | 'update') => void
   onDeleted?: (owner: OwnerInput) => void
   /** 수정 모드의 '등록된 반려동물' 목록에서 반려동물을 눌렀을 때 */
   onPetClick?: (petId: string) => void
@@ -35,58 +35,77 @@ interface Props {
 export function OwnerDialog({ open, ownerId, onClose, ...rest }: Props) {
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth={ownerId ? 'lg' : 'md'}>
-      {/* 닫힐 때 폼을 언마운트해서, 다시 열면 새로 불러옵니다. */}
-      {open && <OwnerForm key={ownerId ?? 'new'} ownerId={ownerId} onClose={onClose} {...rest} />}
+      {/* 닫힐 때 언마운트해서, 다시 열면 새 폼으로 시작합니다. */}
+      {open && <OwnerDialogBody key={ownerId ?? 'new'} ownerId={ownerId} onClose={onClose} {...rest} />}
     </Dialog>
   )
 }
 
-function OwnerForm({ ownerId, onClose, onSaved, onDeleted, onPetClick }: Omit<Props, 'open'>) {
+/** 데이터를 불러온 뒤에 폼을 그립니다. 폼은 불러온 값을 초기값으로 한 번만 받습니다. */
+function OwnerDialogBody({ ownerId, onClose, ...rest }: Omit<Props, 'open'>) {
+  const owner = useOwner(ownerId)
+
+  if (ownerId && owner.isPending) {
+    return (
+      <>
+        <DialogTitle>회원 정보</DialogTitle>
+        <DialogContent>
+          <Box sx={{ display: 'grid', placeItems: 'center', py: 6 }}>
+            <CircularProgress />
+          </Box>
+        </DialogContent>
+      </>
+    )
+  }
+
+  if (ownerId && !owner.data) {
+    return (
+      <>
+        <DialogTitle>회원 정보</DialogTitle>
+        <DialogContent>
+          <Alert severity="error">{owner.isError ? '정보를 불러오지 못했습니다.' : '회원을 찾을 수 없습니다.'}</Alert>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={onClose}>닫기</Button>
+        </DialogActions>
+      </>
+    )
+  }
+
+  let initial = EMPTY_OWNER
+  if (owner.data) {
+    const { id: _id, createdAt: _c, ...input } = owner.data
+    void _id
+    void _c
+    initial = input
+  }
+  return <OwnerForm ownerId={ownerId} initial={initial} onClose={onClose} {...rest} />
+}
+
+function OwnerForm({ ownerId, initial, onClose, onSaved, onDeleted, onPetClick }: Omit<Props, 'open'> & { initial: OwnerInput }) {
   const isNew = !ownerId
   const formId = useId()
-  const [form, setForm] = useState<OwnerInput>(EMPTY_OWNER)
-  const [pets, setPets] = useState<Pet[]>([])
-  const [loading, setLoading] = useState(!isNew)
-  const [notFound, setNotFound] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState<OwnerInput>(initial)
   const [error, setError] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
-
-  useEffect(() => {
-    if (!ownerId) return
-    let alive = true
-    Promise.all([getOwner(ownerId), listPets()]).then(([owner, allPets]) => {
-      if (!alive) return
-      if (owner) {
-        const { id: _id, createdAt: _c, ...rest } = owner
-        void _id
-        void _c
-        setForm(rest)
-        setPets(allPets.filter((p) => p.ownerId === ownerId))
-      } else {
-        setNotFound(true)
-      }
-      setLoading(false)
-    })
-    return () => {
-      alive = false
-    }
-  }, [ownerId])
+  const { data: allPets } = usePets()
+  const pets = allPets?.filter((p) => p.ownerId === ownerId) ?? []
+  const createOwner = useCreateOwner()
+  const updateOwner = useUpdateOwner()
+  const deleteOwners = useDeleteOwners()
 
   const set = <K extends keyof OwnerInput>(key: K, value: OwnerInput[K]) => setForm((f) => ({ ...f, [key]: value }))
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setSaving(true)
     setError('')
     try {
-      if (ownerId) await updateOwner(ownerId, form)
-      else await createOwner(form)
-      onSaved(form, isNew ? 'create' : 'update')
+      if (ownerId) await updateOwner.mutateAsync({ id: ownerId, input: form })
+      else await createOwner.mutateAsync(form)
+      onSaved?.(form, isNew ? 'create' : 'update')
       onClose()
     } catch (err) {
       setError((err as Error).message)
-      setSaving(false)
     }
   }
 
@@ -94,7 +113,7 @@ function OwnerForm({ ownerId, onClose, onSaved, onDeleted, onPetClick }: Omit<Pr
     if (!ownerId) return
     setConfirmOpen(false)
     try {
-      await deleteOwners([ownerId])
+      await deleteOwners.mutateAsync([ownerId])
       onDeleted?.(form)
       onClose()
     } catch (err) {
@@ -117,13 +136,7 @@ function OwnerForm({ ownerId, onClose, onSaved, onDeleted, onPetClick }: Omit<Pr
             {error}
           </Alert>
         )}
-        {loading ? (
-          <Box sx={{ display: 'grid', placeItems: 'center', py: 6 }}>
-            <CircularProgress />
-          </Box>
-        ) : notFound ? (
-          <Alert severity="error">회원을 찾을 수 없습니다.</Alert>
-        ) : isNew ? (
+        {isNew ? (
           fields
         ) : (
           <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '2fr 1fr' }, alignItems: 'start' }}>
@@ -140,7 +153,7 @@ function OwnerForm({ ownerId, onClose, onSaved, onDeleted, onPetClick }: Omit<Pr
                 </List>
               ) : (
                 <Typography variant="body2" color="text.secondary">
-                  등록된 반려동물이 없습니다.
+                  {allPets ? '등록된 반려동물이 없습니다.' : '불러오는 중…'}
                 </Typography>
               )}
             </Box>
@@ -148,17 +161,15 @@ function OwnerForm({ ownerId, onClose, onSaved, onDeleted, onPetClick }: Omit<Pr
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        {!isNew && !notFound && (
+        {!isNew && (
           <Button color="error" startIcon={<DeleteIcon />} onClick={() => setConfirmOpen(true)} sx={{ mr: 'auto' }}>
             삭제
           </Button>
         )}
-        <Button onClick={onClose}>{notFound ? '닫기' : '취소'}</Button>
-        {!notFound && (
-          <Button type="submit" form={formId} variant="contained" loading={saving} disabled={loading}>
-            {isNew ? '등록' : '저장'}
-          </Button>
-        )}
+        <Button onClick={onClose}>취소</Button>
+        <Button type="submit" form={formId} variant="contained" loading={createOwner.isPending || updateOwner.isPending}>
+          {isNew ? '등록' : '저장'}
+        </Button>
       </DialogActions>
       <ConfirmDialog
         open={confirmOpen}

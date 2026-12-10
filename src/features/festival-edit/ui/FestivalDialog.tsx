@@ -11,7 +11,7 @@ import {
   TextField,
 } from '@mui/material'
 import { useState, type FormEvent } from 'react'
-import { createFestival, type Festival, type FestivalInput, updateFestival } from '@/entities/festival'
+import { type Festival, type FestivalInput, useCreateFestival, useUpdateFestival } from '@/entities/festival'
 import { validateOptionalUrl } from '@/shared/lib'
 import { LocationFields } from '@/shared/ui'
 
@@ -19,7 +19,7 @@ interface Props {
   open: boolean
   festival?: Festival | null
   onClose: () => void
-  onSaved: () => void
+  onSaved?: () => void
 }
 
 export function FestivalDialog({ open, onClose, ...rest }: Props) {
@@ -57,6 +57,8 @@ function FestivalForm({ festival, onClose, onSaved }: Omit<Props, 'open'>) {
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const createFestival = useCreateFestival()
+  const updateFestival = useUpdateFestival()
   const set = <K extends keyof FestivalInput>(key: K, value: FestivalInput[K]) => setForm((f) => ({ ...f, [key]: value }))
   const dateError = form.startDate && form.endDate && form.endDate < form.startDate ? '종료일은 시작일 이후여야 합니다.' : ''
   const imageOk = !!form.imageUrl && !validateOptionalUrl(form.imageUrl)
@@ -67,9 +69,9 @@ function FestivalForm({ festival, onClose, onSaved }: Omit<Props, 'open'>) {
     setSaving(true)
     setError('')
     try {
-      if (festival) await updateFestival(festival.id, form)
-      else await createFestival(form)
-      onSaved()
+      if (festival) await updateFestival.mutateAsync({ id: festival.id, input: form })
+      else await createFestival.mutateAsync(form)
+      onSaved?.()
       onClose()
     } catch (err) {
       setError((err as Error).message)

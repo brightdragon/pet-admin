@@ -4,16 +4,16 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import SwapVertIcon from '@mui/icons-material/SwapVert'
 import { Alert, Box, Button, Link, MenuItem, Paper, Snackbar, Switch, TextField, Typography } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
-  deleteEventLinks,
   type EventLink,
   type LinkPlatform,
-  listEventLinks,
   PLATFORM_LABEL,
   PlatformChip,
   PlatformIcon,
-  setEventLinkVisible,
+  useDeleteEventLinks,
+  useEventLinks,
+  useSetEventLinkVisible,
 } from '@/entities/event-link'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
 import { EventLinkDialog } from '@/features/event-link-edit'
@@ -23,8 +23,10 @@ import { useSelection } from '@/shared/lib'
 type VisibleFilter = 'all' | 'on' | 'off'
 
 export function EventLinkListPage() {
-  const [links, setLinks] = useState<EventLink[]>([])
-  const [loading, setLoading] = useState(true)
+  const linksQuery = useEventLinks()
+  const links = useMemo(() => linksQuery.data ?? [], [linksQuery.data])
+  const setVisible = useSetEventLinkVisible()
+  const deleteEventLinks = useDeleteEventLinks()
   const [platform, setPlatform] = useState<LinkPlatform | 'all'>('all')
   const [visibleFilter, setVisibleFilter] = useState<VisibleFilter>('all')
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -34,16 +36,6 @@ export function EventLinkListPage() {
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null)
   const selection = useSelection()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setLinks(await listEventLinks())
-    setLoading(false)
-  }, [])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 목록 조회
-    load()
-  }, [load])
 
   const rows = useMemo(
     () =>
@@ -60,12 +52,10 @@ export function EventLinkListPage() {
 
   /** 스위치는 화면에 먼저 반영하고, 실패하면 되돌립니다. */
   const toggleVisible = async (link: EventLink, visible: boolean) => {
-    setLinks((prev) => prev.map((l) => (l.id === link.id ? { ...l, visible } : l)))
     try {
-      await setEventLinkVisible(link.id, visible)
+      await setVisible.mutateAsync({ id: link.id, visible })
       setToast({ type: 'success', msg: `'${link.title}' ${visible ? '노출(ON)' : '미노출(OFF)'}로 변경했습니다.` })
     } catch (err) {
-      setLinks((prev) => prev.map((l) => (l.id === link.id ? { ...l, visible: !visible } : l)))
       setToast({ type: 'error', msg: (err as Error).message })
     }
   }
@@ -139,10 +129,9 @@ export function EventLinkListPage() {
 
   const onDelete = async () => {
     setConfirmOpen(false)
-    await deleteEventLinks(selection.ids)
+    await deleteEventLinks.mutateAsync(selection.ids)
     setToast({ type: 'success', msg: `${selection.ids.length}건 삭제했습니다.` })
     selection.clear()
-    load()
   }
 
   return (
@@ -217,7 +206,7 @@ export function EventLinkListPage() {
         <DataGrid
           rows={rows}
           columns={columns}
-          loading={loading}
+          loading={linksQuery.isPending}
           showToolbar
           checkboxSelection
           disableRowSelectionOnClick
@@ -235,12 +224,9 @@ export function EventLinkListPage() {
         open={orderOpen}
         links={links}
         onClose={() => setOrderOpen(false)}
-        onSaved={() => {
-          setToast({ type: 'success', msg: '노출 순서를 저장했습니다.' })
-          load()
-        }}
+        onSaved={() => setToast({ type: 'success', msg: '노출 순서를 저장했습니다.' })}
       />
-      <EventLinkDialog open={dialogOpen} link={editing} onClose={() => setDialogOpen(false)} onSaved={load} />
+      <EventLinkDialog open={dialogOpen} link={editing} onClose={() => setDialogOpen(false)} />
       <ConfirmDialog
         open={confirmOpen}
         title="링크 삭제"

@@ -14,12 +14,12 @@ import {
 } from '@mui/material'
 import { useState, type FormEvent } from 'react'
 import {
-  createPlace,
   type Place,
   PLACE_KIND_LABEL,
   type PlaceInput,
   type PlaceKind,
-  updatePlace,
+  useCreatePlace,
+  useUpdatePlace,
 } from '@/entities/place'
 import { validateKoreaCoords, validateOptionalUrl } from '@/shared/lib'
 import { LocationFields } from '@/shared/ui'
@@ -34,7 +34,7 @@ interface Props {
   kind: PlaceKind
   place?: Place | null
   onClose: () => void
-  onSaved: () => void
+  onSaved?: () => void
 }
 
 export function PlaceDialog({ open, onClose, ...rest }: Props) {
@@ -60,6 +60,8 @@ function PlaceForm({ kind, place, onClose, onSaved }: Omit<Props, 'open'>) {
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const createPlace = useCreatePlace()
+  const updatePlace = useUpdatePlace()
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }))
   const label = PLACE_KIND_LABEL[kind]
 
@@ -71,9 +73,9 @@ function PlaceForm({ kind, place, onClose, onSaved }: Omit<Props, 'open'>) {
     setError('')
     try {
       const input = { ...form, lat: form.lat as number, lng: form.lng as number }
-      if (place) await updatePlace(place.id, input)
-      else await createPlace(input)
-      onSaved()
+      if (place) await updatePlace.mutateAsync({ id: place.id, input })
+      else await createPlace.mutateAsync(input)
+      onSaved?.()
       onClose()
     } catch (err) {
       setError((err as Error).message)

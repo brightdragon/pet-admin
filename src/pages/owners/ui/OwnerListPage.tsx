@@ -2,19 +2,20 @@ import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Alert, Button, Chip, MenuItem, Paper, Snackbar, TextField } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMatch, useNavigate, useParams } from 'react-router'
-import { deleteOwners, listOwners, type Owner, OWNER_STATUS_LABEL, type OwnerStatus } from '@/entities/owner'
-import { listPets, type Pet } from '@/entities/pet'
+import { type Owner, OWNER_STATUS_LABEL, type OwnerStatus, useDeleteOwners, useOwners } from '@/entities/owner'
+import { usePets } from '@/entities/pet'
 import { OwnerDialog } from '@/features/owner-edit'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
 import { useSelection } from '@/shared/lib'
 
 export function OwnerListPage() {
   const navigate = useNavigate()
-  const [owners, setOwners] = useState<Owner[]>([])
-  const [pets, setPets] = useState<Pet[]>([])
-  const [loading, setLoading] = useState(true)
+  const ownersQuery = useOwners()
+  const owners = useMemo(() => ownersQuery.data ?? [], [ownersQuery.data])
+  const { data: pets } = usePets()
+  const deleteOwners = useDeleteOwners()
   const [status, setStatus] = useState<OwnerStatus | 'all'>('all')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null)
@@ -23,22 +24,9 @@ export function OwnerListPage() {
   const createOpen = !!useMatch('/owners/new')
   const { id: editId } = useParams()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    const [o, p] = await Promise.all([listOwners(), listPets()])
-    setOwners(o)
-    setPets(p)
-    setLoading(false)
-  }, [])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 목록 조회
-    load()
-  }, [load])
-
   const petCount = useMemo(() => {
     const m = new Map<string, number>()
-    pets.forEach((p) => m.set(p.ownerId, (m.get(p.ownerId) ?? 0) + 1))
+    pets?.forEach((p) => m.set(p.ownerId, (m.get(p.ownerId) ?? 0) + 1))
     return m
   }, [pets])
   const rows = useMemo(() => (status === 'all' ? owners : owners.filter((o) => o.status === status)), [owners, status])
@@ -63,10 +51,9 @@ export function OwnerListPage() {
   const onDelete = async () => {
     setConfirmOpen(false)
     try {
-      await deleteOwners(selection.ids)
+      await deleteOwners.mutateAsync(selection.ids)
       setToast({ type: 'success', msg: `${selection.ids.length}건 삭제했습니다.` })
       selection.clear()
-      load()
     } catch (err) {
       setToast({ type: 'error', msg: (err as Error).message })
     }
@@ -100,7 +87,7 @@ export function OwnerListPage() {
         <DataGrid
           rows={rows}
           columns={columns}
-          loading={loading}
+          loading={ownersQuery.isPending}
           showToolbar
           checkboxSelection
           disableRowSelectionOnClick
@@ -117,14 +104,8 @@ export function OwnerListPage() {
         open={createOpen || !!editId}
         ownerId={editId}
         onClose={() => navigate('/owners')}
-        onSaved={(owner, mode) => {
-          setToast({ type: 'success', msg: `'${owner.name}' 회원을 ${mode === 'create' ? '등록' : '저장'}했습니다.` })
-          load()
-        }}
-        onDeleted={(owner) => {
-          setToast({ type: 'success', msg: `'${owner.name}' 회원을 삭제했습니다.` })
-          load()
-        }}
+        onSaved={(owner, mode) => setToast({ type: 'success', msg: `'${owner.name}' 회원을 ${mode === 'create' ? '등록' : '저장'}했습니다.` })}
+        onDeleted={(owner) => setToast({ type: 'success', msg: `'${owner.name}' 회원을 삭제했습니다.` })}
         onPetClick={(petId) => navigate(`/pets/${petId}`)}
       />
       <ConfirmDialog

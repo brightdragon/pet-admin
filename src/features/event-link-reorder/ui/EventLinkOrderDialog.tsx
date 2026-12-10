@@ -14,14 +14,14 @@ import {
   Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { type EventLink, PlatformIcon, reorderEventLinks } from '@/entities/event-link'
+import { type EventLink, PlatformIcon, useReorderEventLinks } from '@/entities/event-link'
 
 interface Props {
   open: boolean
   /** 노출 순서대로 정렬된 전체 링크 */
   links: EventLink[]
   onClose: () => void
-  onSaved: () => void
+  onSaved?: () => void
 }
 
 export function EventLinkOrderDialog({ open, onClose, ...rest }: Props) {
@@ -45,6 +45,7 @@ function OrderEditor({ links, onClose, onSaved }: Omit<Props, 'open'>) {
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const reorderEventLinks = useReorderEventLinks()
   const changed = items.some((l, i) => l.id !== initial[i]?.id)
   const offCount = links.length - initial.length
 
@@ -52,8 +53,8 @@ function OrderEditor({ links, onClose, onSaved }: Omit<Props, 'open'>) {
     setSaving(true)
     setError('')
     try {
-      await reorderEventLinks(items.map((l) => l.id))
-      onSaved()
+      await reorderEventLinks.mutateAsync(items.map((l) => l.id))
+      onSaved?.()
       onClose()
     } catch (err) {
       setError((err as Error).message)

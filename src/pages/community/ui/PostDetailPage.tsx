@@ -19,24 +19,23 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMatch, useNavigate, useParams } from 'react-router'
 import {
   BOARD_LABEL,
-  clearCommentReports,
-  clearPostReports,
   type Comment,
   ContentStatusChip,
-  deleteComment,
-  deletePosts,
-  getPost,
-  listComments,
-  type Post,
   ReportChip,
-  setCommentStatus,
-  setPostPinned,
-  setPostStatus,
   summarizeReports,
+  useClearCommentReports,
+  useClearPostReports,
+  useComments,
+  useDeleteComment,
+  useDeletePosts,
+  usePost,
+  useSetCommentStatus,
+  useSetPostPinned,
+  useSetPostStatus,
 } from '@/entities/post'
 import { PostDialog } from '@/features/post-write'
 import { ConfirmDialog } from '@/shared/ui'
@@ -44,29 +43,26 @@ import { ConfirmDialog } from '@/shared/ui'
 export function PostDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const [post, setPost] = useState<Post | null | undefined>(undefined)
-  const [comments, setComments] = useState<Comment[]>([])
+  const postQuery = usePost(id)
+  // undefined: 불러오는 중, null: 없는 글
+  const post = postQuery.isPending ? undefined : (postQuery.data ?? null)
+  const { data: comments = [] } = useComments(id)
+  const setPostPinned = useSetPostPinned()
+  const setPostStatus = useSetPostStatus()
+  const clearPostReports = useClearPostReports()
+  const setCommentStatus = useSetCommentStatus()
+  const clearCommentReports = useClearCommentReports()
+  const deleteComment = useDeleteComment()
+  const deletePosts = useDeletePosts()
   const [confirm, setConfirm] = useState<{ kind: 'post' } | { kind: 'comment'; comment: Comment } | null>(null)
   const [toast, setToast] = useState('')
   // 주소가 /community/:id/edit이면 수정 팝업을 엽니다.
   const editOpen = !!useMatch('/community/:id/edit')
 
-  const load = useCallback(async () => {
-    const [p, c] = await Promise.all([getPost(id), listComments(id)])
-    setPost(p ?? null)
-    setComments(c)
-  }, [id])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 조회
-    load()
-  }, [load])
-
-  /** 작업 실행 → 알림 → 새로고침 */
-  const run = async (action: () => Promise<void>, msg: string) => {
+  /** 작업 실행 → 알림. 화면 데이터는 저장이 끝나면 자동으로 다시 불러옵니다. */
+  const run = async (action: () => Promise<unknown>, msg: string) => {
     await action()
     setToast(msg)
-    load()
   }
 
   if (post === undefined) {
@@ -97,14 +93,14 @@ export function PostDetailPage() {
         <Button
           startIcon={<PushPinIcon />}
           variant={post.pinned ? 'contained' : 'outlined'}
-          onClick={() => run(() => setPostPinned(post.id, !post.pinned), post.pinned ? '상단 고정을 해제했습니다.' : '상단에 고정했습니다.')}
+          onClick={() => run(() => setPostPinned.mutateAsync({ id: post.id, pinned: !post.pinned }), post.pinned ? '상단 고정을 해제했습니다.' : '상단에 고정했습니다.')}
         >
           {post.pinned ? '고정 해제' : '상단 고정'}
         </Button>
         <Button
           variant="outlined"
           startIcon={hidden ? <VisibilityIcon /> : <VisibilityOffIcon />}
-          onClick={() => run(() => setPostStatus([post.id], hidden ? 'published' : 'hidden'), hidden ? '게시 처리했습니다.' : '숨김 처리했습니다.')}
+          onClick={() => run(() => setPostStatus.mutateAsync({ ids: [post.id], status: hidden ? 'published' : 'hidden' }), hidden ? '게시 처리했습니다.' : '숨김 처리했습니다.')}
         >
           {hidden ? '다시 게시' : '숨김'}
         </Button>
@@ -124,7 +120,7 @@ export function PostDetailPage() {
           sx={{ mb: 2 }}
           action={
             <Stack direction="row" spacing={1}>
-              <Button color="inherit" size="small" onClick={() => run(() => clearPostReports([post.id]), '신고를 처리했습니다 (게시 유지).')}>
+              <Button color="inherit" size="small" onClick={() => run(() => clearPostReports.mutateAsync([post.id]), '신고를 처리했습니다 (게시 유지).')}>
                 문제없음
               </Button>
               <Button
@@ -133,8 +129,8 @@ export function PostDetailPage() {
                 variant="outlined"
                 onClick={() =>
                   run(async () => {
-                    await setPostStatus([post.id], 'hidden')
-                    await clearPostReports([post.id])
+                    await setPostStatus.mutateAsync({ ids: [post.id], status: 'hidden' })
+                    await clearPostReports.mutateAsync([post.id])
                   }, '숨김 처리하고 신고를 완료했습니다.')
                 }
               >
@@ -195,7 +191,7 @@ export function PostDetailPage() {
                   <Box sx={{ display: 'flex', flexShrink: 0 }}>
                     {c.reports.length > 0 && (
                       <Tooltip title="신고 처리 완료 (문제없음)">
-                        <IconButton size="small" onClick={() => run(() => clearCommentReports(c.id), '댓글 신고를 처리했습니다.')}>
+                        <IconButton size="small" onClick={() => run(() => clearCommentReports.mutateAsync(c.id), '댓글 신고를 처리했습니다.')}>
                           <DoneIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
@@ -205,9 +201,9 @@ export function PostDetailPage() {
                         size="small"
                         onClick={() =>
                           run(async () => {
-                            await setCommentStatus(c.id, cHidden ? 'published' : 'hidden')
+                            await setCommentStatus.mutateAsync({ id: c.id, status: cHidden ? 'published' : 'hidden' })
                             // 숨김 처리하면 신고도 처리된 것으로 봅니다.
-                            if (!cHidden && c.reports.length) await clearCommentReports(c.id)
+                            if (!cHidden && c.reports.length) await clearCommentReports.mutateAsync(c.id)
                           }, cHidden ? '댓글을 다시 게시했습니다.' : '댓글을 숨김 처리했습니다.')
                         }
                       >
@@ -234,9 +230,9 @@ export function PostDetailPage() {
         onConfirm={async () => {
           const c = confirm
           setConfirm(null)
-          if (c?.kind === 'comment') run(() => deleteComment(c.comment.id), '댓글을 삭제했습니다.')
+          if (c?.kind === 'comment') run(() => deleteComment.mutateAsync(c.comment.id), '댓글을 삭제했습니다.')
           else {
-            await deletePosts([post.id])
+            await deletePosts.mutateAsync([post.id])
             navigate('/community')
           }
         }}
@@ -247,10 +243,7 @@ export function PostDetailPage() {
           open={editOpen}
           postId={post.id}
           onClose={() => navigate(`/community/${post.id}`, { replace: true })}
-          onSaved={() => {
-            setToast('글을 저장했습니다.')
-            load()
-          }}
+          onSaved={() => setToast('글을 저장했습니다.')}
         />
       )}
       <Snackbar open={!!toast} autoHideDuration={2500} onClose={() => setToast('')}>

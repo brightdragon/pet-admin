@@ -2,20 +2,20 @@ import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Alert, Button, FormControlLabel, MenuItem, Paper, Snackbar, Switch, TextField, Box, Link } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router'
-import { listOwners, type Owner } from '@/entities/owner'
-import { listPets, type Pet } from '@/entities/pet'
+import { useOwners } from '@/entities/owner'
+import { usePets } from '@/entities/pet'
 import {
-  deleteRecords,
   DUE_SOON_DAYS,
   DueChip,
   type HealthRecord,
-  listRecords,
   pendingVaccinations,
   RECORD_TYPE_LABEL,
   type RecordType,
   RecordTypeChip,
+  useDeleteRecords,
+  useRecords,
 } from '@/entities/record'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
 import { RecordDialog } from '@/features/record-edit'
@@ -26,29 +26,20 @@ export function RecordListPage() {
   const type = (searchParams.get('type') as RecordType | null) ?? 'all'
   const dueOnly = searchParams.get('due') === '1'
 
-  const [records, setRecords] = useState<HealthRecord[]>([])
-  const [pets, setPets] = useState<Pet[]>([])
-  const [owners, setOwners] = useState<Owner[]>([])
-  const [loading, setLoading] = useState(true)
+  const recordsQuery = useRecords()
+  const petsQuery = usePets()
+  const ownersQuery = useOwners()
+  const records = useMemo(() => recordsQuery.data ?? [], [recordsQuery.data])
+  const pets = useMemo(() => petsQuery.data ?? [], [petsQuery.data])
+  const owners = useMemo(() => ownersQuery.data ?? [], [ownersQuery.data])
+  const loading = recordsQuery.isPending || petsQuery.isPending || ownersQuery.isPending
+  const deleteRecords = useDeleteRecords()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<HealthRecord | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toast, setToast] = useState('')
   const selection = useSelection()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    const [r, p, o] = await Promise.all([listRecords(), listPets(), listOwners()])
-    setRecords(r)
-    setPets(p)
-    setOwners(o)
-    setLoading(false)
-  }, [])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 목록 조회
-    load()
-  }, [load])
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams)
@@ -110,10 +101,9 @@ export function RecordListPage() {
 
   const onDelete = async () => {
     setConfirmOpen(false)
-    await deleteRecords(selection.ids)
+    await deleteRecords.mutateAsync(selection.ids)
     setToast(`${selection.ids.length}건 삭제했습니다.`)
     selection.clear()
-    load()
   }
 
   return (
@@ -184,7 +174,7 @@ export function RecordListPage() {
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </Paper>
-      <RecordDialog open={dialogOpen} record={editing} pets={pets} onClose={() => setDialogOpen(false)} onSaved={load} />
+      <RecordDialog open={dialogOpen} record={editing} pets={pets} onClose={() => setDialogOpen(false)} />
       <ConfirmDialog
         open={confirmOpen}
         title="기록 삭제"

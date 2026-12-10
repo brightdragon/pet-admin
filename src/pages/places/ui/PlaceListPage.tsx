@@ -16,8 +16,8 @@ import {
   Tooltip,
 } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { deletePlaces, listPlaces, type Place, PLACE_KIND_LABEL, type PlaceKind, updatePlace } from '@/entities/place'
+import { useMemo, useState } from 'react'
+import { type Place, PLACE_KIND_LABEL, type PlaceKind, useDeletePlaces, usePlaces, useSetPlaceVisible } from '@/entities/place'
 import { ConfirmDialog, PageHeader, VisibilityToggle } from '@/shared/ui'
 import { PlaceDialog } from '@/features/place-edit'
 import { kakaoMapPinUrl, useSelection } from '@/shared/lib'
@@ -28,8 +28,10 @@ const regionOf = (address: string) => address.trim().split(/\s+/)[0] ?? ''
 /** 병원 관리, 약국 관리 공용 화면. 라우트에서 kind별로 key를 달리 줘서, 메뉴를 오가면 상태가 새로 시작됩니다. */
 export function PlaceListPage({ kind }: { kind: PlaceKind }) {
   const label = PLACE_KIND_LABEL[kind]
-  const [places, setPlaces] = useState<Place[]>([])
-  const [loading, setLoading] = useState(true)
+  const placesQuery = usePlaces(kind)
+  const places = useMemo(() => placesQuery.data ?? [], [placesQuery.data])
+  const setVisible = useSetPlaceVisible(kind)
+  const deletePlaces = useDeletePlaces()
   const [region, setRegion] = useState('all')
   const [only24h, setOnly24h] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -38,16 +40,6 @@ export function PlaceListPage({ kind }: { kind: PlaceKind }) {
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null)
   const selection = useSelection()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setPlaces(await listPlaces(kind))
-    setLoading(false)
-  }, [kind])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 목록 조회
-    load()
-  }, [load])
 
   const regions = useMemo(() => [...new Set(places.map((p) => regionOf(p.address)))].sort(), [places])
   const rows = useMemo(
@@ -56,12 +48,10 @@ export function PlaceListPage({ kind }: { kind: PlaceKind }) {
   )
 
   const toggleVisible = async (p: Place, visible: boolean) => {
-    setPlaces((prev) => prev.map((x) => (x.id === p.id ? { ...x, visible } : x)))
     try {
-      await updatePlace(p.id, { visible })
+      await setVisible.mutateAsync({ id: p.id, visible })
       setToast({ type: 'success', msg: `'${p.name}' ${visible ? '노출(ON)' : '미노출(OFF)'}로 변경했습니다.` })
     } catch (err) {
-      setPlaces((prev) => prev.map((x) => (x.id === p.id ? { ...x, visible: !visible } : x)))
       setToast({ type: 'error', msg: (err as Error).message })
     }
   }
@@ -116,10 +106,9 @@ export function PlaceListPage({ kind }: { kind: PlaceKind }) {
 
   const onDelete = async () => {
     setConfirmOpen(false)
-    await deletePlaces(selection.ids)
+    await deletePlaces.mutateAsync(selection.ids)
     setToast({ type: 'success', msg: `${selection.ids.length}건 삭제했습니다.` })
     selection.clear()
-    load()
   }
 
   return (
@@ -153,7 +142,7 @@ export function PlaceListPage({ kind }: { kind: PlaceKind }) {
         <DataGrid
           rows={rows}
           columns={columns}
-          loading={loading}
+          loading={placesQuery.isPending}
           showToolbar
           checkboxSelection
           disableRowSelectionOnClick
@@ -166,7 +155,7 @@ export function PlaceListPage({ kind }: { kind: PlaceKind }) {
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </Paper>
-      <PlaceDialog open={dialogOpen} kind={kind} place={editing} onClose={() => setDialogOpen(false)} onSaved={load} />
+      <PlaceDialog open={dialogOpen} kind={kind} place={editing} onClose={() => setDialogOpen(false)} />
       <ConfirmDialog
         open={confirmOpen}
         title={`${label} 삭제`}

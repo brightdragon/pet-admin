@@ -14,14 +14,14 @@ import {
 } from '@mui/material'
 import { useState, type FormEvent } from 'react'
 import {
-  createEventLink,
   type EventLink,
   type EventLinkInput,
   type LinkPlatform,
   PLATFORM_LABEL,
   PLATFORM_URL_EXAMPLE,
   PlatformIcon,
-  updateEventLink,
+  useCreateEventLink,
+  useUpdateEventLink,
   validatePlatformUrl,
 } from '@/entities/event-link'
 
@@ -29,7 +29,7 @@ interface Props {
   open: boolean
   link?: EventLink | null
   onClose: () => void
-  onSaved: () => void
+  onSaved?: () => void
 }
 
 export function EventLinkDialog({ open, onClose, ...rest }: Props) {
@@ -49,6 +49,8 @@ function EventLinkForm({ link, onClose, onSaved }: Omit<Props, 'open'>) {
   const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const createEventLink = useCreateEventLink()
+  const updateEventLink = useUpdateEventLink()
   const set = <K extends keyof EventLinkInput>(key: K, value: EventLinkInput[K]) => setForm((f) => ({ ...f, [key]: value }))
   const urlError = form.url ? validatePlatformUrl(form.platform, form.url) : null
 
@@ -59,9 +61,9 @@ function EventLinkForm({ link, onClose, onSaved }: Omit<Props, 'open'>) {
     setSaving(true)
     setError('')
     try {
-      if (link) await updateEventLink(link.id, form)
-      else await createEventLink(form)
-      onSaved()
+      if (link) await updateEventLink.mutateAsync({ id: link.id, input: form })
+      else await createEventLink.mutateAsync(form)
+      onSaved?.()
       onClose()
     } catch (err) {
       setError((err as Error).message)

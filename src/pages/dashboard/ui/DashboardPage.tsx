@@ -10,11 +10,11 @@ import {
   Skeleton,
   Typography,
 } from '@mui/material'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { listOwners, type Owner } from '@/entities/owner'
-import { listPets, type Pet, type Species, SPECIES_LABEL } from '@/entities/pet'
-import { DUE_SOON_DAYS, DueChip, type HealthRecord, listRecords, pendingVaccinations } from '@/entities/record'
+import { useOwners } from '@/entities/owner'
+import { type Species, SPECIES_LABEL, usePets } from '@/entities/pet'
+import { DUE_SOON_DAYS, DueChip, pendingVaccinations, useRecords } from '@/entities/record'
 import { PageHeader } from '@/shared/ui'
 
 /** 통계 카드: 지표 이름을 위에 크게, 숫자를 아래에 */
@@ -29,11 +29,10 @@ function StatCard({ label, value }: { label: string; value: ReactNode }) {
 
 export function DashboardPage() {
   const navigate = useNavigate()
-  const [data, setData] = useState<{ pets: Pet[]; owners: Owner[]; records: HealthRecord[] } | null>(null)
-
-  useEffect(() => {
-    Promise.all([listPets(), listOwners(), listRecords()]).then(([pets, owners, records]) => setData({ pets, owners, records }))
-  }, [])
+  const { data: pets } = usePets()
+  const { data: owners } = useOwners()
+  const { data: records } = useRecords()
+  const data = useMemo(() => (pets && owners && records ? { pets, owners, records } : null), [pets, owners, records])
 
   const stats = useMemo(() => {
     if (!data) return null

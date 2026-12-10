@@ -28,8 +28,8 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import { useEffect, useState, type ReactNode } from 'react'
-import { countPendingReports } from '@/entities/post'
+import { useState, type ReactNode } from 'react'
+import { usePendingReportCount } from '@/entities/post'
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { useAuth } from '@/entities/session'
 
@@ -75,18 +75,10 @@ export function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
-  const [pendingReports, setPendingReports] = useState(0)
+  // 미처리 신고 건수를 커뮤니티 메뉴에 배지로 보여줍니다. 신고를 처리하면(저장·삭제) 자동으로 갱신됩니다.
+  const { data: pendingReports = 0 } = usePendingReportCount()
   // 다음 페이지 코드를 내려받는 중이면 상단에 진행 바를 보여줍니다.
   const navigating = useNavigation().state !== 'idle'
-
-  // 화면을 이동할 때마다 미처리 신고 건수를 갱신해 커뮤니티 메뉴에 배지로 보여줍니다.
-  useEffect(() => {
-    let alive = true
-    countPendingReports().then(({ posts, comments }) => alive && setPendingReports(posts + comments))
-    return () => {
-      alive = false
-    }
-  }, [pathname])
 
   const drawer = (
     <Box>

@@ -14,12 +14,12 @@ import {
 } from '@mui/material'
 import { useState, type FormEvent } from 'react'
 import {
-  createRecord,
   type HealthRecord,
   RECORD_TYPE_LABEL,
   type RecordInput,
   type RecordType,
-  updateRecord,
+  useCreateRecord,
+  useUpdateRecord,
 } from '@/entities/record'
 import { type Pet, SPECIES_LABEL } from '@/entities/pet'
 
@@ -31,7 +31,7 @@ interface Props {
   /** 반려동물 상세 화면처럼 대상이 정해진 경우 */
   fixedPetId?: string
   onClose: () => void
-  onSaved: () => void
+  onSaved?: () => void
 }
 
 export function RecordDialog({ open, onClose, ...rest }: Props) {
@@ -69,6 +69,8 @@ function RecordForm({ record, pets, fixedPetId, onClose, onSaved }: Omit<Props, 
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const createRecord = useCreateRecord()
+  const updateRecord = useUpdateRecord()
   const set = <K extends keyof RecordInput>(key: K, value: RecordInput[K]) => setForm((f) => ({ ...f, [key]: value }))
   const isVaccination = form.type === 'vaccination'
 
@@ -81,9 +83,9 @@ function RecordForm({ record, pets, fixedPetId, onClose, onSaved }: Omit<Props, 
     setSaving(true)
     setError('')
     try {
-      if (record) await updateRecord(record.id, form)
-      else await createRecord(form)
-      onSaved()
+      if (record) await updateRecord.mutateAsync({ id: record.id, input: form })
+      else await createRecord.mutateAsync(form)
+      onSaved?.()
       onClose()
     } catch (err) {
       setError((err as Error).message)

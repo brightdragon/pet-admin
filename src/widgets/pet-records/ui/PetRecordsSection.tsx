@@ -17,15 +17,15 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useCallback, useEffect, useState } from 'react'
-import { getPet, type Pet } from '@/entities/pet'
+import { useState } from 'react'
+import { usePet } from '@/entities/pet'
 import {
-  deleteRecords,
   DueChip,
   type HealthRecord,
-  listRecords,
   type RecordType,
   RecordTypeChip,
+  useDeleteRecords,
+  useRecords,
 } from '@/entities/record'
 import { formatWon } from '@/shared/lib'
 import { ConfirmDialog } from '@/shared/ui'
@@ -33,23 +33,13 @@ import { RecordDialog } from '@/features/record-edit'
 
 /** 반려동물 정보 팝업 하단의 진료·접종 기록 목록 */
 export function PetRecordsSection({ petId }: { petId: string }) {
-  const [records, setRecords] = useState<HealthRecord[] | null>(null)
-  const [pet, setPet] = useState<Pet | null>(null)
+  const { data: records } = useRecords(petId)
+  const { data: pet } = usePet(petId)
+  const deleteRecords = useDeleteRecords()
   const [filter, setFilter] = useState<RecordType | 'all'>('all')
   const [editing, setEditing] = useState<HealthRecord | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [deleting, setDeleting] = useState<HealthRecord | null>(null)
-
-  const load = useCallback(async () => {
-    const [r, p] = await Promise.all([listRecords(petId), getPet(petId)])
-    setRecords(r)
-    setPet(p ?? null)
-  }, [petId])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 기록 조회
-    load()
-  }, [load])
 
   const rows = records?.filter((r) => filter === 'all' || r.type === filter) ?? []
   const totalCost = records?.reduce((sum, r) => sum + r.cost, 0) ?? 0
@@ -145,16 +135,14 @@ export function PetRecordsSection({ petId }: { petId: string }) {
         pets={pet ? [pet] : []}
         fixedPetId={petId}
         onClose={() => setDialogOpen(false)}
-        onSaved={load}
       />
       <ConfirmDialog
         open={!!deleting}
         title="기록 삭제"
         message={`'${deleting?.date} ${deleting?.title}' 기록을 삭제할까요?`}
         onConfirm={async () => {
-          if (deleting) await deleteRecords([deleting.id])
+          if (deleting) await deleteRecords.mutateAsync([deleting.id])
           setDeleting(null)
-          load()
         }}
         onClose={() => setDeleting(null)}
       />

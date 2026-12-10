@@ -2,10 +2,10 @@ import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Alert, Button, Chip, MenuItem, Paper, Snackbar, TextField } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMatch, useNavigate, useParams } from 'react-router'
-import { listOwners, type Owner } from '@/entities/owner'
-import { ageFrom, deletePets, GENDER_LABEL, listPets, type Pet, type Species, SPECIES_LABEL } from '@/entities/pet'
+import { useOwners } from '@/entities/owner'
+import { ageFrom, GENDER_LABEL, type Pet, type Species, SPECIES_LABEL, useDeletePets, usePets } from '@/entities/pet'
 import { PetDialog } from '@/features/pet-edit'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
 import { useSelection } from '@/shared/lib'
@@ -13,9 +13,10 @@ import { PetRecordsSection } from '@/widgets/pet-records'
 
 export function PetListPage() {
   const navigate = useNavigate()
-  const [pets, setPets] = useState<Pet[]>([])
-  const [owners, setOwners] = useState<Owner[]>([])
-  const [loading, setLoading] = useState(true)
+  const petsQuery = usePets()
+  const { data: owners = [] } = useOwners()
+  const deletePets = useDeletePets()
+  const pets = useMemo(() => petsQuery.data ?? [], [petsQuery.data])
   const [species, setSpecies] = useState<Species | 'all'>('all')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toast, setToast] = useState('')
@@ -24,19 +25,6 @@ export function PetListPage() {
   // 뒤로가기로도 닫히고, 주소를 공유하면 팝업이 열린 채로 보입니다.
   const createOpen = !!useMatch('/pets/new')
   const { id: editId } = useParams()
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    const [p, o] = await Promise.all([listPets(), listOwners()])
-    setPets(p)
-    setOwners(o)
-    setLoading(false)
-  }, [])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 목록 조회
-    load()
-  }, [load])
 
   const ownerName = useMemo(() => new Map(owners.map((o) => [o.id, o.name])), [owners])
   const rows = useMemo(() => (species === 'all' ? pets : pets.filter((p) => p.species === species)), [pets, species])
@@ -65,10 +53,9 @@ export function PetListPage() {
 
   const onDelete = async () => {
     setConfirmOpen(false)
-    await deletePets(selection.ids)
+    await deletePets.mutateAsync(selection.ids)
     setToast(`${selection.ids.length}건 삭제했습니다.`)
     selection.clear()
-    load()
   }
 
   return (
@@ -99,7 +86,7 @@ export function PetListPage() {
         <DataGrid
           rows={rows}
           columns={columns}
-          loading={loading}
+          loading={petsQuery.isPending}
           showToolbar
           checkboxSelection
           disableRowSelectionOnClick
@@ -116,14 +103,8 @@ export function PetListPage() {
         open={createOpen || !!editId}
         petId={editId}
         onClose={() => navigate('/pets')}
-        onSaved={(pet, mode) => {
-          setToast(`'${pet.name}'을(를) ${mode === 'create' ? '등록' : '저장'}했습니다.`)
-          load()
-        }}
-        onDeleted={(pet) => {
-          setToast(`'${pet.name}'을(를) 삭제했습니다.`)
-          load()
-        }}
+        onSaved={(pet, mode) => setToast(`'${pet.name}'을(를) ${mode === 'create' ? '등록' : '저장'}했습니다.`)}
+        onDeleted={(pet) => setToast(`'${pet.name}'을(를) 삭제했습니다.`)}
       >
         {editId && <PetRecordsSection petId={editId} />}
       </PetDialog>

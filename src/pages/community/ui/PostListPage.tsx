@@ -5,7 +5,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility'
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import { Alert, Badge, Box, Button, MenuItem, Paper, Snackbar, Tab, Tabs, TextField, Typography } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation, useMatch, useNavigate, useSearchParams } from 'react-router'
 import {
   BOARD_LABEL,
@@ -13,11 +13,11 @@ import {
   CONTENT_STATUS_LABEL,
   type ContentStatus,
   ContentStatusChip,
-  deletePosts,
-  listPosts,
   type PostWithCount,
   ReportChip,
-  setPostStatus,
+  useDeletePosts,
+  usePosts,
+  useSetPostStatus,
 } from '@/entities/post'
 import { PostDialog } from '@/features/post-write'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
@@ -27,8 +27,10 @@ export function PostListPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = searchParams.get('tab') === 'reported' ? 'reported' : 'all'
-  const [posts, setPosts] = useState<PostWithCount[]>([])
-  const [loading, setLoading] = useState(true)
+  const postsQuery = usePosts()
+  const posts = useMemo(() => postsQuery.data ?? [], [postsQuery.data])
+  const setPostStatus = useSetPostStatus()
+  const deletePosts = useDeletePosts()
   const [board, setBoard] = useState<BoardType | 'all'>('all')
   const [status, setStatus] = useState<ContentStatus | 'all'>('all')
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -38,16 +40,6 @@ export function PostListPage() {
   const { search } = useLocation()
   const createOpen = !!useMatch('/community/new')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setPosts(await listPosts())
-    setLoading(false)
-  }, [])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 목록 조회
-    load()
-  }, [load])
 
   const reportedCount = posts.filter((p) => p.reports.length).length
   const rows = useMemo(
@@ -103,18 +95,16 @@ export function PostListPage() {
   ]
 
   const bulkStatus = async (s: ContentStatus) => {
-    await setPostStatus(selection.ids, s)
+    await setPostStatus.mutateAsync({ ids: selection.ids, status: s })
     setToast(`${selection.ids.length}건을 ${CONTENT_STATUS_LABEL[s]} 처리했습니다.`)
     selection.clear()
-    load()
   }
 
   const onDelete = async () => {
     setConfirmOpen(false)
-    await deletePosts(selection.ids)
+    await deletePosts.mutateAsync(selection.ids)
     setToast(`${selection.ids.length}건 삭제했습니다.`)
     selection.clear()
-    load()
   }
 
   return (
@@ -178,7 +168,7 @@ export function PostListPage() {
         <DataGrid
           rows={rows}
           columns={columns}
-          loading={loading}
+          loading={postsQuery.isPending}
           showToolbar
           checkboxSelection
           disableRowSelectionOnClick
@@ -194,10 +184,7 @@ export function PostListPage() {
       <PostDialog
         open={createOpen}
         onClose={() => navigate(`/community${search}`)}
-        onSaved={(post) => {
-          setToast(`'${post.title}' 글을 등록했습니다.`)
-          load()
-        }}
+        onSaved={(post) => setToast(`'${post.title}' 글을 등록했습니다.`)}
       />
       <ConfirmDialog
         open={confirmOpen}

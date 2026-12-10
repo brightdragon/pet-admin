@@ -2,15 +2,15 @@ import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Alert, Box, Button, Chip, MenuItem, Paper, Snackbar, TextField, Typography } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
-  deleteFestivals,
   type Festival,
   FESTIVAL_STATUS_LABEL,
   type FestivalStatus,
   festivalStatus,
-  listFestivals,
-  updateFestival,
+  useDeleteFestivals,
+  useFestivals,
+  useSetFestivalVisible,
 } from '@/entities/festival'
 import { ConfirmDialog, PageHeader, VisibilityToggle } from '@/shared/ui'
 import { FestivalDialog } from '@/features/festival-edit'
@@ -19,8 +19,10 @@ import { useSelection } from '@/shared/lib'
 const STATUS_COLOR: Record<FestivalStatus, 'info' | 'success' | 'default'> = { upcoming: 'info', ongoing: 'success', ended: 'default' }
 
 export function FestivalListPage() {
-  const [festivals, setFestivals] = useState<Festival[]>([])
-  const [loading, setLoading] = useState(true)
+  const festivalsQuery = useFestivals()
+  const festivals = useMemo(() => festivalsQuery.data ?? [], [festivalsQuery.data])
+  const setVisible = useSetFestivalVisible()
+  const deleteFestivals = useDeleteFestivals()
   const [status, setStatus] = useState<FestivalStatus | 'all'>('all')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Festival | null>(null)
@@ -28,27 +30,15 @@ export function FestivalListPage() {
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null)
   const selection = useSelection()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setFestivals(await listFestivals())
-    setLoading(false)
-  }, [])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 목록 조회
-    load()
-  }, [load])
 
   const rows = useMemo(() => (status === 'all' ? festivals : festivals.filter((f) => festivalStatus(f) === status)), [festivals, status])
   const exposed = festivals.filter((f) => f.visible && festivalStatus(f) !== 'ended').length
 
   const toggleVisible = async (f: Festival, visible: boolean) => {
-    setFestivals((prev) => prev.map((x) => (x.id === f.id ? { ...x, visible } : x)))
     try {
-      await updateFestival(f.id, { visible })
+      await setVisible.mutateAsync({ id: f.id, visible })
       setToast({ type: 'success', msg: `'${f.title}' ${visible ? '노출(ON)' : '미노출(OFF)'}로 변경했습니다.` })
     } catch (err) {
-      setFestivals((prev) => prev.map((x) => (x.id === f.id ? { ...x, visible: !visible } : x)))
       setToast({ type: 'error', msg: (err as Error).message })
     }
   }
@@ -95,10 +85,9 @@ export function FestivalListPage() {
 
   const onDelete = async () => {
     setConfirmOpen(false)
-    await deleteFestivals(selection.ids)
+    await deleteFestivals.mutateAsync(selection.ids)
     setToast({ type: 'success', msg: `${selection.ids.length}건 삭제했습니다.` })
     selection.clear()
-    load()
   }
 
   return (
@@ -134,7 +123,7 @@ export function FestivalListPage() {
         <DataGrid
           rows={rows}
           columns={columns}
-          loading={loading}
+          loading={festivalsQuery.isPending}
           showToolbar
           checkboxSelection
           disableRowSelectionOnClick
@@ -147,7 +136,7 @@ export function FestivalListPage() {
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </Paper>
-      <FestivalDialog open={dialogOpen} festival={editing} onClose={() => setDialogOpen(false)} onSaved={load} />
+      <FestivalDialog open={dialogOpen} festival={editing} onClose={() => setDialogOpen(false)} />
       <ConfirmDialog
         open={confirmOpen}
         title="축제 삭제"
