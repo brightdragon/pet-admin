@@ -17,19 +17,10 @@ import { listPets, type Pet, type Species, SPECIES_LABEL } from '@/entities/pet'
 import { DUE_SOON_DAYS, DueChip, type HealthRecord, listRecords, pendingVaccinations } from '@/entities/record'
 import { PageHeader } from '@/shared/ui'
 
-/** 통계 카드: 지표 이름을 위에 크게, 숫자를 아래에. featured는 대표 지표로 파란 배경에 흰 글씨입니다. */
-function StatCard({ label, value, featured }: { label: string; value: ReactNode; featured?: boolean }) {
+/** 통계 카드: 지표 이름을 위에 크게, 숫자를 아래에 */
+function StatCard({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <Paper
-      sx={{
-        px: 3,
-        py: 2.5,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
-        ...(featured && { bgcolor: 'primary.main', color: '#fff', boxShadow: '0 12px 28px rgba(31, 79, 168, 0.28)' }),
-      }}
-    >
+    <Paper sx={{ px: 3, py: 2.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
       <Typography sx={{ fontSize: 20, fontWeight: 700 }}>{label}</Typography>
       <Typography variant="h5">{value}</Typography>
     </Paper>
@@ -69,7 +60,7 @@ export function DashboardPage() {
     <>
       <PageHeader title="대시보드" subtitle="반려동물과 회원 현황을 한눈에 확인하세요." />
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' }, mb: 4 }}>
-        <StatCard featured label="전체 반려동물" value={stats ? stats.petCount : <Skeleton width={40} />} />
+        <StatCard label="전체 반려동물" value={stats ? stats.petCount : <Skeleton width={40} />} />
         <StatCard label="전체 회원" value={stats ? stats.ownerCount : <Skeleton width={40} />} />
         <StatCard label="활성 회원" value={stats ? stats.activeOwners : <Skeleton width={40} />} />
         <StatCard label="이번 달 신규 등록" value={stats ? stats.newThisMonth : <Skeleton width={40} />} />
