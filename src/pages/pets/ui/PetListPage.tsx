@@ -3,12 +3,13 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import { Alert, Button, Chip, MenuItem, Paper, Snackbar, TextField } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useMatch, useNavigate } from 'react-router'
+import { useMatch, useNavigate, useParams } from 'react-router'
 import { listOwners, type Owner } from '@/entities/owner'
 import { ageFrom, deletePets, GENDER_LABEL, listPets, type Pet, type Species, SPECIES_LABEL } from '@/entities/pet'
-import { PetCreateDialog } from '@/features/pet-edit'
+import { PetDialog } from '@/features/pet-edit'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
 import { useSelection } from '@/shared/lib'
+import { PetRecordsSection } from '@/widgets/pet-records'
 
 export function PetListPage() {
   const navigate = useNavigate()
@@ -19,8 +20,10 @@ export function PetListPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toast, setToast] = useState('')
   const selection = useSelection()
-  // 주소가 /pets/new이면 등록 팝업을 엽니다. 뒤로가기로도 닫히고, 주소를 공유하면 팝업이 열린 채로 보입니다.
+  // 주소가 /pets/new이면 등록 팝업, /pets/:id이면 수정 팝업을 엽니다.
+  // 뒤로가기로도 닫히고, 주소를 공유하면 팝업이 열린 채로 보입니다.
   const createOpen = !!useMatch('/pets/new')
+  const { id: editId } = useParams()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -109,14 +112,21 @@ export function PetListPage() {
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </Paper>
-      <PetCreateDialog
-        open={createOpen}
+      <PetDialog
+        open={createOpen || !!editId}
+        petId={editId}
         onClose={() => navigate('/pets')}
-        onSaved={(pet) => {
-          setToast(`'${pet.name}'을(를) 등록했습니다.`)
+        onSaved={(pet, mode) => {
+          setToast(`'${pet.name}'을(를) ${mode === 'create' ? '등록' : '저장'}했습니다.`)
           load()
         }}
-      />
+        onDeleted={(pet) => {
+          setToast(`'${pet.name}'을(를) 삭제했습니다.`)
+          load()
+        }}
+      >
+        {editId && <PetRecordsSection petId={editId} />}
+      </PetDialog>
       <ConfirmDialog
         open={confirmOpen}
         title="반려동물 삭제"

@@ -1,3 +1,3 @@
 export { EMPTY_PET } from './model/emptyPet'
-export { PetCreateDialog } from './ui/PetCreateDialog'
+export { PetDialog } from './ui/PetDialog'
 export { PetFields } from './ui/PetFields'

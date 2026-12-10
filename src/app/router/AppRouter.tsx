@@ -30,20 +30,18 @@ const routes: RouteObject[] = [
     hydrateFallbackElement: initialLoading,
     children: [
       { index: true, lazy: () => import('@/pages/dashboard').then((m) => ({ Component: m.DashboardPage })) },
-      // /pets/new는 목록 위에 등록 팝업을 띄웁니다. 같은 라우트 안이라 팝업을 열고 닫아도 목록이 다시 그려지지 않습니다.
+      // 등록(/new)·수정(/:id)은 목록 위에 팝업으로 띄웁니다.
+      // 같은 라우트 안의 자식이라 팝업을 열고 닫아도 목록이 다시 그려지지 않습니다.
       {
         path: 'pets',
         lazy: () => import('@/pages/pets').then((m) => ({ Component: m.PetListPage })),
-        children: [{ path: 'new', element: null }],
+        children: [{ path: 'new', element: null }, { path: ':id', element: null }],
       },
-      { path: 'pets/:id', lazy: () => import('@/pages/pets').then((m) => ({ Component: m.PetDetailPage })) },
-      // /owners/new도 반려동물처럼 목록 위에 등록 팝업을 띄웁니다.
       {
         path: 'owners',
         lazy: () => import('@/pages/owners').then((m) => ({ Component: m.OwnerListPage })),
-        children: [{ path: 'new', element: null }],
+        children: [{ path: 'new', element: null }, { path: ':id', element: null }],
       },
-      { path: 'owners/:id', lazy: () => import('@/pages/owners').then((m) => ({ Component: m.OwnerDetailPage })) },
       { path: 'records', lazy: () => import('@/pages/records').then((m) => ({ Component: m.RecordListPage })) },
       { path: 'events', lazy: () => import('@/pages/event-links').then((m) => ({ Component: m.EventLinkListPage })) },
       { path: 'festivals', lazy: () => import('@/pages/festivals').then((m) => ({ Component: m.FestivalListPage })) },
@@ -64,8 +62,12 @@ const routes: RouteObject[] = [
         lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostListPage })),
         children: [{ path: 'new', element: null }],
       },
-      { path: 'community/:id', lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostDetailPage })) },
-      { path: 'community/:id/edit', lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostEditPage })) },
+      // 관리자 글 수정(/edit)은 글 상세 위에 팝업으로 띄웁니다.
+      {
+        path: 'community/:id',
+        lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostDetailPage })),
+        children: [{ path: 'edit', element: null }],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

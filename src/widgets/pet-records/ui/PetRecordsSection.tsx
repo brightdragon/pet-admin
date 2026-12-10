@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   IconButton,
-  Paper,
   Skeleton,
   Table,
   TableBody,
@@ -32,7 +31,7 @@ import { formatWon } from '@/shared/lib'
 import { ConfirmDialog } from '@/shared/ui'
 import { RecordDialog } from '@/features/record-edit'
 
-/** 반려동물 상세 화면 하단의 진료·접종 기록 목록 */
+/** 반려동물 정보 팝업 하단의 진료·접종 기록 목록 */
 export function PetRecordsSection({ petId }: { petId: string }) {
   const [records, setRecords] = useState<HealthRecord[] | null>(null)
   const [pet, setPet] = useState<Pet | null>(null)
@@ -61,7 +60,7 @@ export function PetRecordsSection({ petId }: { petId: string }) {
   }
 
   return (
-    <Paper sx={{ p: 3, mt: 2, maxWidth: 820 }}>
+    <Box sx={{ mt: 4, pt: 3, borderTop: 1, borderColor: 'divider' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
         <Box sx={{ flex: 1 }}>
           <Typography sx={{ fontWeight: 700 }}>진료·접종 기록</Typography>
@@ -159,6 +158,6 @@ export function PetRecordsSection({ petId }: { petId: string }) {
         }}
         onClose={() => setDeleting(null)}
       />
-    </Paper>
+    </Box>
   )
 }

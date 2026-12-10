@@ -19,7 +19,7 @@ import {
   ReportChip,
   setPostStatus,
 } from '@/entities/post'
-import { PostCreateDialog } from '@/features/post-write'
+import { PostDialog } from '@/features/post-write'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
 import { useSelection } from '@/shared/lib'
 
@@ -191,7 +191,7 @@ export function PostListPage() {
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </Paper>
-      <PostCreateDialog
+      <PostDialog
         open={createOpen}
         onClose={() => navigate(`/community${search}`)}
         onSaved={(post) => {

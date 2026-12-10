@@ -20,7 +20,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useMatch, useNavigate, useParams } from 'react-router'
 import {
   BOARD_LABEL,
   clearCommentReports,
@@ -38,6 +38,7 @@ import {
   setPostStatus,
   summarizeReports,
 } from '@/entities/post'
+import { PostDialog } from '@/features/post-write'
 import { ConfirmDialog } from '@/shared/ui'
 
 export function PostDetailPage() {
@@ -47,6 +48,8 @@ export function PostDetailPage() {
   const [comments, setComments] = useState<Comment[]>([])
   const [confirm, setConfirm] = useState<{ kind: 'post' } | { kind: 'comment'; comment: Comment } | null>(null)
   const [toast, setToast] = useState('')
+  // 주소가 /community/:id/edit이면 수정 팝업을 엽니다.
+  const editOpen = !!useMatch('/community/:id/edit')
 
   const load = useCallback(async () => {
     const [p, c] = await Promise.all([getPost(id), listComments(id)])
@@ -106,7 +109,7 @@ export function PostDetailPage() {
           {hidden ? '다시 게시' : '숨김'}
         </Button>
         {isAdminPost && (
-          <Button variant="outlined" startIcon={<EditIcon />} onClick={() => navigate(`/community/${post.id}/edit`)}>
+          <Button variant="outlined" startIcon={<EditIcon />} onClick={() => navigate(`/community/${post.id}/edit`, { replace: true })}>
             수정
           </Button>
         )}
@@ -239,6 +242,17 @@ export function PostDetailPage() {
         }}
         onClose={() => setConfirm(null)}
       />
+      {isAdminPost && (
+        <PostDialog
+          open={editOpen}
+          postId={post.id}
+          onClose={() => navigate(`/community/${post.id}`, { replace: true })}
+          onSaved={() => {
+            setToast('글을 저장했습니다.')
+            load()
+          }}
+        />
+      )}
       <Snackbar open={!!toast} autoHideDuration={2500} onClose={() => setToast('')}>
         <Alert severity="success" onClose={() => setToast('')}>
           {toast}

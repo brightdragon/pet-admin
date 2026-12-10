@@ -1,3 +1,3 @@
 export { EMPTY_OWNER } from './model/emptyOwner'
-export { OwnerCreateDialog } from './ui/OwnerCreateDialog'
+export { OwnerDialog } from './ui/OwnerDialog'
 export { OwnerFields } from './ui/OwnerFields'
