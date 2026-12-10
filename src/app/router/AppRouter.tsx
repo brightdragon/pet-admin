@@ -1,4 +1,4 @@
-import { createBrowserRouter, createMemoryRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, RouterProvider } from 'react-router'
 import { PostDetailPage, PostFormPage, PostListPage } from '@/pages/community'
 import { DashboardPage } from '@/pages/dashboard'
 import { EventLinkListPage } from '@/pages/event-links'
@@ -44,8 +44,7 @@ const routes = [
   },
 ]
 
-// 공유용 빌드(--mode share)는 주소창을 쓸 수 없는 환경에서 열리므로 메모리 라우터를 씁니다.
-const router = import.meta.env.MODE === 'share' ? createMemoryRouter(routes) : createBrowserRouter(routes, { basename: import.meta.env.BASE_URL })
+const router = createBrowserRouter(routes, { basename: import.meta.env.BASE_URL })
 
 export function AppRouter() {
   return <RouterProvider router={router} />

@@ -23,6 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 
-# 공유용 빌드와 로컬 백업
-dist-share
+# 로컬 백업
 *.tar.gz

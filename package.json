@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:share": "tsc -b && vite build --mode share",
     "lint": "eslint .",
     "preview": "vite preview"
   },

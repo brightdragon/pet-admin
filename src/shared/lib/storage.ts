@@ -1,6 +1,6 @@
 /**
  * localStorage를 안전하게 쓰는 래퍼.
- * 공유용 페이지(샌드박스 iframe)나 시크릿 모드처럼 저장소가 막힌 환경에서도 앱이 멈추지 않게 합니다.
+ * 시크릿 모드나 저장소가 꺼진 브라우저처럼 저장소가 막힌 환경에서도 앱이 멈추지 않게 합니다.
  */
 export const safeStorage = {
   get(key: string): string | null {
