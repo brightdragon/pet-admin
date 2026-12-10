@@ -3,9 +3,10 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import { Alert, Button, Chip, MenuItem, Paper, Snackbar, TextField } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useMatch, useNavigate } from 'react-router'
 import { deleteOwners, listOwners, type Owner, OWNER_STATUS_LABEL, type OwnerStatus } from '@/entities/owner'
 import { listPets, type Pet } from '@/entities/pet'
+import { OwnerCreateDialog } from '@/features/owner-edit'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
 import { useSelection } from '@/shared/lib'
 
@@ -18,6 +19,8 @@ export function OwnerListPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null)
   const selection = useSelection()
+  // 주소가 /owners/new이면 등록 팝업을 엽니다. 뒤로가기로도 닫힙니다.
+  const createOpen = !!useMatch('/owners/new')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -109,6 +112,14 @@ export function OwnerListPage() {
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </Paper>
+      <OwnerCreateDialog
+        open={createOpen}
+        onClose={() => navigate('/owners')}
+        onSaved={(owner) => {
+          setToast({ type: 'success', msg: `'${owner.name}' 회원을 등록했습니다.` })
+          load()
+        }}
+      />
       <ConfirmDialog
         open={confirmOpen}
         title="회원 삭제"

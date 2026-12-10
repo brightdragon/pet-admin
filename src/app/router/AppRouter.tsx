@@ -37,9 +37,13 @@ const routes: RouteObject[] = [
         children: [{ path: 'new', element: null }],
       },
       { path: 'pets/:id', lazy: () => import('@/pages/pets').then((m) => ({ Component: m.PetDetailPage })) },
-      { path: 'owners', lazy: () => import('@/pages/owners').then((m) => ({ Component: m.OwnerListPage })) },
-      { path: 'owners/new', lazy: () => import('@/pages/owners').then((m) => ({ Component: m.OwnerFormPage })) },
-      { path: 'owners/:id', lazy: () => import('@/pages/owners').then((m) => ({ Component: m.OwnerFormPage })) },
+      // /owners/new도 반려동물처럼 목록 위에 등록 팝업을 띄웁니다.
+      {
+        path: 'owners',
+        lazy: () => import('@/pages/owners').then((m) => ({ Component: m.OwnerListPage })),
+        children: [{ path: 'new', element: null }],
+      },
+      { path: 'owners/:id', lazy: () => import('@/pages/owners').then((m) => ({ Component: m.OwnerDetailPage })) },
       { path: 'records', lazy: () => import('@/pages/records').then((m) => ({ Component: m.RecordListPage })) },
       { path: 'events', lazy: () => import('@/pages/event-links').then((m) => ({ Component: m.EventLinkListPage })) },
       { path: 'festivals', lazy: () => import('@/pages/festivals').then((m) => ({ Component: m.FestivalListPage })) },
