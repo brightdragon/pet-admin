@@ -71,7 +71,7 @@ export function PetListPage() {
   return (
     <>
       <PageHeader
-        title="반려동물 관리"
+        title="반려동물"
         subtitle={`총 ${pets.length}마리`}
         actions={
           <>

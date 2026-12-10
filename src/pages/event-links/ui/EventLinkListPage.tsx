@@ -148,7 +148,7 @@ export function EventLinkListPage() {
   return (
     <>
       <PageHeader
-        title="이벤트 컨텐츠"
+        title="이벤트"
         subtitle="이벤트 영역에 노출할 네이버 블로그·인스타그램·유튜브 링크를 관리합니다. ON인 링크만 노출됩니다."
         actions={
           <>

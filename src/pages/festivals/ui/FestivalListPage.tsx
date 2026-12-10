@@ -104,7 +104,7 @@ export function FestivalListPage() {
   return (
     <>
       <PageHeader
-        title="축제 관리"
+        title="축제"
         subtitle={`축제 정보 노출 영역을 관리합니다. 현재 ${exposed}건 노출 중 (노출 ON이면서 종료되지 않은 축제)`}
         actions={
           <>

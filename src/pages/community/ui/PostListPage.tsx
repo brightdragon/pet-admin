@@ -116,7 +116,7 @@ export function PostListPage() {
   return (
     <>
       <PageHeader
-        title="커뮤니티 관리"
+        title="커뮤니티"
         subtitle="게시글을 숨김·삭제하거나 신고된 글을 처리합니다. 공지는 관리자 글쓰기로 등록하세요."
         actions={
           <Button variant="contained" startIcon={<CreateIcon />} onClick={() => navigate('/community/new')}>

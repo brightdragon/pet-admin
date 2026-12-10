@@ -125,7 +125,7 @@ export function PlaceListPage({ kind }: { kind: PlaceKind }) {
   return (
     <>
       <PageHeader
-        title={`${kind === 'hospital' ? '병원' : '약국'} 관리`}
+        title={kind === 'hospital' ? '병원' : '약국'}
         subtitle={`사용자에게 위치를 제공할 ${label}을 관리합니다. 총 ${places.length}곳 · 노출 ${places.filter((p) => p.visible).length}곳`}
         actions={
           <>

@@ -71,7 +71,7 @@ export function OwnerListPage() {
   return (
     <>
       <PageHeader
-        title="회원/보호자 관리"
+        title="회원/보호자"
         subtitle={`총 ${owners.length}명`}
         actions={
           <>
