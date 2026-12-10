@@ -44,7 +44,7 @@ interface NavItem {
 const NAV: { section?: string; items: NavItem[] }[] = [
   { items: [{ to: '/', label: '대시보드', icon: <DashboardIcon />, end: true }] },
   {
-    section: '회원·반려동물',
+    section: '회원·반려동물 관리',
     items: [
       { to: '/pets', label: '반려동물 관리', icon: <PetsIcon /> },
       { to: '/owners', label: '회원/보호자 관리', icon: <PeopleIcon /> },
@@ -52,20 +52,20 @@ const NAV: { section?: string; items: NavItem[] }[] = [
     ],
   },
   {
-    section: '컨텐츠',
+    section: '컨텐츠 관리',
     items: [
       { to: '/events', label: '이벤트 컨텐츠', icon: <CampaignIcon /> },
       { to: '/festivals', label: '축제 관리', icon: <CelebrationIcon /> },
     ],
   },
   {
-    section: '위치 정보',
+    section: '위치 정보 관리',
     items: [
       { to: '/hospitals', label: '병원 관리', icon: <LocalHospitalIcon /> },
       { to: '/pharmacies', label: '약국 관리', icon: <LocalPharmacyIcon /> },
     ],
   },
-  { section: '커뮤니티', items: [{ to: '/community', label: '커뮤니티 관리', icon: <ForumIcon /> }] },
+  { section: '커뮤니티 관리', items: [{ to: '/community', label: '커뮤니티 관리', icon: <ForumIcon /> }] },
 ]
 
 export function AdminLayout() {
