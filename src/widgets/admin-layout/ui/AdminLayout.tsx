@@ -16,6 +16,7 @@ import {
   Box,
   Drawer,
   IconButton,
+  LinearProgress,
   List,
   ListItemButton,
   ListItemIcon,
@@ -29,7 +30,7 @@ import {
 } from '@mui/material'
 import { useEffect, useState, type ReactNode } from 'react'
 import { countPendingReports } from '@/entities/post'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { useAuth } from '@/entities/session'
 
 const DRAWER_WIDTH = 240
@@ -75,6 +76,8 @@ export function AdminLayout() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const [pendingReports, setPendingReports] = useState(0)
+  // 다음 페이지 코드를 내려받는 중이면 상단에 진행 바를 보여줍니다.
+  const navigating = useNavigation().state !== 'idle'
 
   // 화면을 이동할 때마다 미처리 신고 건수를 갱신해 커뮤니티 메뉴에 배지로 보여줍니다.
   useEffect(() => {
@@ -135,6 +138,7 @@ export function AdminLayout() {
           bgcolor: 'background.default',
         }}
       >
+        {navigating && <LinearProgress sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3 }} />}
         <Toolbar sx={{ minHeight: { xs: 72 } }}>
           {!isDesktop && (
             <IconButton edge="start" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }}>
