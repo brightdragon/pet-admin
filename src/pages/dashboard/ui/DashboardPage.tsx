@@ -21,16 +21,35 @@ import { listPets, type Pet, type Species, SPECIES_LABEL } from '@/entities/pet'
 import { DUE_SOON_DAYS, DueChip, type HealthRecord, listRecords, pendingVaccinations } from '@/entities/record'
 import { PageHeader } from '@/shared/ui'
 
-function StatCard({ label, value, icon }: { label: string; value: ReactNode; icon: ReactNode }) {
+/** 통계 카드. featured는 대표 지표로, 파란 배경에 흰 글씨로 강조합니다. */
+function StatCard({ label, value, icon, featured }: { label: string; value: ReactNode; icon: ReactNode; featured?: boolean }) {
   return (
-    <Paper sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2 }}>
-      <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: 'rgba(224,122,63,0.12)', color: 'primary.main', display: 'flex' }}>{icon}</Box>
+    <Paper
+      sx={{
+        p: 3,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2.5,
+        ...(featured && { bgcolor: 'primary.main', color: '#fff', boxShadow: '0 12px 28px rgba(31, 79, 168, 0.28)' }),
+      }}
+    >
+      <Box
+        sx={{
+          width: 44,
+          height: 44,
+          borderRadius: '12px',
+          display: 'grid',
+          placeItems: 'center',
+          bgcolor: featured ? '#fff' : 'primary.light',
+          color: 'primary.main',
+        }}
+      >
+        {icon}
+      </Box>
       <Box>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="h5">{value}</Typography>
+        <Typography variant="body2" sx={{ mt: 0.5, color: featured ? 'rgba(255,255,255,0.75)' : 'text.secondary' }}>
           {label}
-        </Typography>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          {value}
         </Typography>
       </Box>
     </Paper>
@@ -69,16 +88,16 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader title="대시보드" subtitle="반려동물과 회원 현황을 한눈에 확인하세요." />
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' }, mb: 3 }}>
-        <StatCard label="전체 반려동물" value={stats ? stats.petCount : <Skeleton width={40} />} icon={<PetsIcon />} />
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' }, mb: 4 }}>
+        <StatCard featured label="전체 반려동물" value={stats ? stats.petCount : <Skeleton width={40} />} icon={<PetsIcon />} />
         <StatCard label="전체 회원" value={stats ? stats.ownerCount : <Skeleton width={40} />} icon={<PeopleIcon />} />
         <StatCard label="활성 회원" value={stats ? stats.activeOwners : <Skeleton width={40} />} icon={<PersonAddIcon />} />
         <StatCard label="이번 달 신규 등록" value={stats ? stats.newThisMonth : <Skeleton width={40} />} icon={<FiberNewIcon />} />
       </Box>
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
         <Paper sx={{ p: 3 }}>
-          <Typography sx={{ fontWeight: 700, mb: 2 }}>
+          <Typography variant="h6" sx={{ fontSize: 18, mb: 2 }}>
             종별 분포
           </Typography>
           {stats ? (
@@ -93,7 +112,7 @@ export function DashboardPage() {
                 <LinearProgress
                   variant="determinate"
                   value={stats.petCount ? (count / stats.petCount) * 100 : 0}
-                  sx={{ height: 8, borderRadius: 4 }}
+                  sx={{ height: 8, borderRadius: 4, '& .MuiLinearProgress-bar': { borderRadius: 4 } }}
                 />
               </Box>
             ))
@@ -103,7 +122,7 @@ export function DashboardPage() {
         </Paper>
 
         <Paper sx={{ p: 3 }}>
-          <Typography sx={{ fontWeight: 700, mb: 1 }}>
+          <Typography variant="h6" sx={{ fontSize: 18, mb: 1 }}>
             최근 등록된 반려동물
           </Typography>
           {stats ? (
@@ -125,7 +144,7 @@ export function DashboardPage() {
         <Paper sx={{ p: 3, gridColumn: { md: '1 / -1' } }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
             <VaccinesIcon color="secondary" />
-            <Typography sx={{ fontWeight: 700, flex: 1 }}>
+            <Typography variant="h6" sx={{ fontSize: 18, flex: 1 }}>
               챙겨야 할 접종 {stats && `(${stats.pending.length})`}
             </Typography>
             <Button size="small" onClick={() => navigate('/records?due=1')}>

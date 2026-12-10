@@ -107,7 +107,7 @@ function OrderEditor({ links, onClose, onSaved }: Omit<Props, 'open'>) {
                   border: '1px solid',
                   borderColor: dragIndex === i ? 'primary.main' : 'divider',
                   borderRadius: 2,
-                  bgcolor: dragIndex === i ? 'rgba(224,122,63,0.08)' : 'background.paper',
+                  bgcolor: dragIndex === i ? 'primary.light' : 'background.paper',
                   opacity: dragIndex === i ? 0.7 : 1,
                   cursor: 'grab',
                   userSelect: 'none',

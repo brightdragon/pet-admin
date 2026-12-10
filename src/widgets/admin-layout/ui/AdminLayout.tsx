@@ -87,13 +87,13 @@ export function AdminLayout() {
 
   const drawer = (
     <Box>
-      <Toolbar sx={{ gap: 1 }}>
-        <PetsIcon color="primary" />
-        <Typography variant="h6" sx={{ fontWeight: 800 }}>
-          Pet Admin
-        </Typography>
+      <Toolbar sx={{ gap: 1.5, minHeight: { xs: 72 } }}>
+        <Box sx={{ width: 36, height: 36, borderRadius: '10px', bgcolor: 'primary.main', color: '#fff', display: 'grid', placeItems: 'center' }}>
+          <PetsIcon fontSize="small" />
+        </Box>
+        <Typography variant="h6">Pet Admin</Typography>
       </Toolbar>
-      <List sx={{ px: 1 }}>
+      <List sx={{ px: 1.5 }}>
         {NAV.map((group) => [
           group.section && (
             <ListSubheader key={group.section} disableSticky sx={{ lineHeight: '32px', mt: 1, bgcolor: 'transparent', fontWeight: 700 }}>
@@ -109,9 +109,9 @@ export function AdminLayout() {
                 to={item.to}
                 selected={selected}
                 onClick={() => setMobileOpen(false)}
-                sx={{ borderRadius: 2, mb: 0.5 }}
+                sx={{ mb: 0.5, py: 1 }}
               >
-                <ListItemIcon sx={{ minWidth: 40, color: selected ? 'primary.main' : undefined }}>{item.icon}</ListItemIcon>
+                <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
                 <ListItemText primary={item.label} />
                 {item.to === '/community' && pendingReports > 0 && (
                   <Badge color="error" badgeContent={pendingReports} sx={{ mr: 1.5 }} title={`미처리 신고 ${pendingReports}건`} />
@@ -132,23 +132,20 @@ export function AdminLayout() {
         sx={{
           width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
           ml: { md: `${DRAWER_WIDTH}px` },
-          borderBottom: '1px solid #e6e8ec',
-          boxShadow: 'none',
+          bgcolor: 'background.default',
         }}
       >
-        <Toolbar>
+        <Toolbar sx={{ minHeight: { xs: 72 } }}>
           {!isDesktop && (
             <IconButton edge="start" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }}>
               <MenuIcon />
             </IconButton>
           )}
           <Box sx={{ flex: 1 }} />
-          <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', mr: 1, fontSize: 14 }}>
+          <Typography sx={{ fontWeight: 700, mr: 1.5, display: { xs: 'none', sm: 'block' } }}>안녕하세요, {user?.name}님</Typography>
+          <Avatar sx={{ width: 40, height: 40, bgcolor: 'primary.light', color: 'primary.main', fontWeight: 700, mr: 0.5 }}>
             {user?.name.slice(0, 1)}
           </Avatar>
-          <Typography variant="body2" sx={{ mr: 1 }}>
-            {user?.name}
-          </Typography>
           <Tooltip title="로그아웃">
             <IconButton onClick={logout}>
               <LogoutIcon />
@@ -169,7 +166,7 @@ export function AdminLayout() {
       </Box>
 
       <Box component="main" sx={{ flex: 1, minWidth: 0, p: { xs: 2, md: 4 } }}>
-        <Toolbar />
+        <Toolbar sx={{ minHeight: { xs: 72 } }} />
         <Outlet />
       </Box>
     </Box>
