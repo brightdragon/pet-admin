@@ -1,3 +1,3 @@
 export { PostDetailPage } from './ui/PostDetailPage'
-export { PostFormPage } from './ui/PostFormPage'
+export { PostEditPage } from './ui/PostEditPage'
 export { PostListPage } from './ui/PostListPage'

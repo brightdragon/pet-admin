@@ -58,10 +58,14 @@ const routes: RouteObject[] = [
         lazy: () =>
           import('@/pages/places').then(({ PlaceListPage }) => ({ Component: () => <PlaceListPage kind="pharmacy" /> })),
       },
-      { path: 'community', lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostListPage })) },
-      { path: 'community/new', lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostFormPage })) },
+      // /community/new는 목록 위에 관리자 글쓰기 팝업을 띄웁니다.
+      {
+        path: 'community',
+        lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostListPage })),
+        children: [{ path: 'new', element: null }],
+      },
       { path: 'community/:id', lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostDetailPage })) },
-      { path: 'community/:id/edit', lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostFormPage })) },
+      { path: 'community/:id/edit', lazy: () => import('@/pages/community').then((m) => ({ Component: m.PostEditPage })) },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

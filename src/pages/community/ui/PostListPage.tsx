@@ -6,7 +6,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import { Alert, Badge, Box, Button, MenuItem, Paper, Snackbar, Tab, Tabs, TextField, Typography } from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useMatch, useNavigate, useSearchParams } from 'react-router'
 import {
   BOARD_LABEL,
   type BoardType,
@@ -19,6 +19,7 @@ import {
   ReportChip,
   setPostStatus,
 } from '@/entities/post'
+import { PostCreateDialog } from '@/features/post-write'
 import { ConfirmDialog, PageHeader } from '@/shared/ui'
 import { useSelection } from '@/shared/lib'
 
@@ -33,6 +34,9 @@ export function PostListPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toast, setToast] = useState('')
   const selection = useSelection()
+  // 주소가 /community/new이면 글쓰기 팝업을 엽니다. 열고 닫을 때 보고 있던 탭(?tab=...)은 유지합니다.
+  const { search } = useLocation()
+  const createOpen = !!useMatch('/community/new')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -119,7 +123,7 @@ export function PostListPage() {
         title="커뮤니티"
         subtitle="게시글을 숨김·삭제하거나 신고된 글을 처리합니다. 공지는 관리자 글쓰기로 등록하세요."
         actions={
-          <Button variant="contained" startIcon={<CreateIcon />} onClick={() => navigate('/community/new')}>
+          <Button variant="contained" startIcon={<CreateIcon />} onClick={() => navigate(`/community/new${search}`)}>
             관리자 글쓰기
           </Button>
         }
@@ -187,6 +191,14 @@ export function PostListPage() {
           sx={{ border: 0, '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </Paper>
+      <PostCreateDialog
+        open={createOpen}
+        onClose={() => navigate(`/community${search}`)}
+        onSaved={(post) => {
+          setToast(`'${post.title}' 글을 등록했습니다.`)
+          load()
+        }}
+      />
       <ConfirmDialog
         open={confirmOpen}
         title="게시글 삭제"
